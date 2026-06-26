@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EaseBrew DTC — Organizational Structure & Metrics</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #F4F6FA; color: #222; min-height: 100vh; }
+
+  /* Header */
+  .header { background: #1F3864; color: #fff; padding: 16px 24px; }
+  .header h1 { font-size: 20px; font-weight: 800; }
+  .header p { font-size: 12px; opacity: 0.8; margin-top: 3px; }
+
+  /* Tabs */
+  .tabs { display: flex; background: #fff; border-bottom: 2px solid #e0e8f0; padding: 0 24px; overflow-x: auto; }
+  .tab-btn { padding: 11px 18px; border: none; background: none; cursor: pointer; font-weight: 400; color: #666;
+    border-bottom: 3px solid transparent; font-size: 13px; white-space: nowrap; }
+  .tab-btn.active { font-weight: 700; color: #2E75B6; border-bottom: 3px solid #2E75B6; }
+
+  /* Content */
+  .content { padding: 20px 24px; max-width: 1100px; margin: 0 auto; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Utility */
+  .note { font-size: 12px; color: #666; margin-bottom: 18px; }
+  .arrow-v { display: flex; flex-direction: column; align-items: center; }
+  .arrow-v .line { width: 2px; height: 20px; background: #888; }
+  .arrow-v .head { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid #888; }
+
+  /* Org Box */
+  .org-box { border-radius: 8px; padding: 10px 14px; text-align: center; cursor: pointer;
+    border: 2px solid; transition: all 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+  .org-box .name { font-weight: 700; font-size: 13px; line-height: 1.3; }
+  .org-box .sub { font-size: 11px; opacity: 0.85; margin-top: 3px; white-space: pre-line; }
+  .org-box:hover { opacity: 0.88; }
+
+  /* Org chart layout */
+  .org-center { display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .cluster-row { display: flex; gap: 20px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+  .cluster { display: flex; flex-direction: column; align-items: center; }
+  .cluster-header { color: #fff; border-radius: 8px 8px 0 0; padding: 6px 16px; font-size: 11px; font-weight: 700; text-align: center; }
+  .cluster-body { border-top: none; border-radius: 0 0 8px 8px; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .cluster-note { font-size: 10px; color: #888; text-align: center; }
+
+  /* Seat Detail */
+  .seat-detail { margin-top: 24px; background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); border: 2px solid; }
+  .seat-detail-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .seat-detail-title { font-size: 17px; font-weight: 800; }
+  .seat-close { border: none; background: none; font-size: 18px; cursor: pointer; color: #999; }
+  .seat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .seat-section-label { font-weight: 700; font-size: 11px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .kra-item { font-size: 12px; margin-bottom: 6px; padding: 6px 10px; background: #f8faff; border-left: 3px solid; border-radius: 0 4px 4px 0; }
+  .metric-item { font-size: 12px; margin-bottom: 4px; padding: 5px 10px; background: #fff8f0; border-radius: 4px; display: flex; justify-content: space-between; }
+  .metric-item span { color: #888; }
+  .owns-item { font-size: 12px; margin-bottom: 4px; padding: 5px 10px; background: #f0faf0; border-radius: 4px; }
+  .notowns-item { font-size: 12px; margin-bottom: 4px; padding: 5px 10px; background: #fff0f0; border-radius: 4px; }
+  .feeds-box { font-size: 12px; padding: 10px 12px; background: #fff8f3; border: 1px solid #f0c090; border-radius: 6px; }
+
+  /* Metrics tab */
+  .banner-blue { background: #1F3864; color: #fff; border-radius: 10px; padding: 14px 20px; margin-bottom: 20px; display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
+  .banner-blue .title { font-weight: 800; font-size: 15px; }
+  .banner-blue .big { font-size: 22px; font-weight: 900; color: #7EC8E3; }
+  .banner-blue .guards { margin-left: auto; font-size: 13px; }
+  .funnel-glance { background: #fff; border: 1px solid #dde; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+  .funnel-glance h3 { font-weight: 700; font-size: 14px; color: #1F3864; margin-bottom: 14px; }
+  .funnel-flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
+  .funnel-chip { color: #fff; border-radius: 8px; padding: 8px 14px; text-align: center; min-width: 90px; }
+  .funnel-chip .flabel { font-size: 11px; font-weight: 700; }
+  .funnel-chip .fsub { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+  .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .metric-card { background: #fff; border: 2px solid; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .metric-card-header { padding: 12px 16px; font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .metric-card-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .metric-pill { border-radius: 6px; padding: 6px 12px; display: flex; gap: 8px; align-items: center; border: 1px solid; }
+  .metric-pill .plabel { font-size: 11px; opacity: 0.75; font-weight: 600; min-width: 110px; }
+  .metric-pill .pvalue { font-size: 13px; font-weight: 800; }
+  .aov-row { margin-top: 20px; background: #fff; border: 1px solid #dde; border-radius: 10px; padding: 18px; }
+  .aov-row h3 { font-weight: 700; font-size: 14px; color: #1F3864; margin-bottom: 12px; }
+  .aov-flex { display: flex; gap: 12px; flex-wrap: wrap; }
+  .aov-box { flex: 1; min-width: 200px; border-radius: 8px; padding: 14px; text-align: center; border: 1px solid; }
+  .aov-box .alabel { font-size: 11px; font-weight: 700; margin-bottom: 4px; }
+  .aov-box .abig { font-size: 28px; font-weight: 900; }
+  .aov-box .asub { font-size: 11px; color: #666; margin-top: 4px; }
+  .aov-vs { display: flex; align-items: center; font-size: 24px; color: #bbb; }
+
+  /* Process Flow */
+  .signal-note { background: #FFF9E6; border: 1px solid #F0C060; border-radius: 8px; padding: 10px 16px; margin-bottom: 16px; font-size: 12px; color: #7a5000; }
+  .stage-block { margin-bottom: 12px; }
+  .stage-header { border-radius: 8px; padding: 12px 18px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; border: 2px solid; }
+  .stage-header.open { border-radius: 8px 8px 0 0; }
+  .stage-header .sname { font-weight: 700; font-size: 14px; }
+  .stage-header .sowner { margin-left: 12px; font-size: 11px; opacity: 0.75; }
+  .stage-header .ssub { font-size: 11px; opacity: 0.85; margin-top: 3px; font-style: italic; }
+  .stage-header .sarrow { font-size: 16px; }
+  .stage-steps { border: 2px solid; border-top: none; border-radius: 0 0 8px 8px; background: #fff; }
+  .stage-step { display: flex; align-items: flex-start; gap: 14px; padding: 12px 18px; border-bottom: 1px solid #f0f0f0; }
+  .stage-step:last-child { border-bottom: none; }
+  .step-num { min-width: 30px; height: 30px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; flex-shrink: 0; }
+  .step-title { font-weight: 700; font-size: 13px; color: #1F3864; }
+  .step-detail { font-size: 12px; color: #555; margin-top: 3px; }
+  .step-who { font-size: 11px; font-weight: 600; text-align: right; min-width: 110px; padding-top: 4px; }
+
+  /* Meta & Chat Flow */
+  .flow-legend { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .legend-pill { display: flex; align-items: center; gap: 6px; background: #fff; border-radius: 20px; padding: 4px 12px; border: 1px solid; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .legend-label { font-size: 12px; font-weight: 600; }
+  .phase-block { border: 2px solid; border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
+  .phase-header { color: #fff; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .phase-label { font-size: 11px; font-weight: 600; opacity: 0.75; margin-right: 8px; }
+  .phase-title { font-weight: 800; font-size: 14px; }
+  .phase-owner { font-size: 11px; opacity: 0.8; }
+  .phase-body { padding: 14px; }
+  .flow-step { display: flex; gap: 12px; align-items: flex-start; background: #fff; border-radius: 8px; padding: 10px 14px; margin-bottom: 4px; border: 1px solid; }
+  .flow-step-icon { font-size: 20px; min-width: 26px; }
+  .flow-step-title { font-weight: 700; font-size: 13px; }
+  .flow-step-detail { font-size: 12px; color: #555; margin-top: 3px; }
+  .flow-arrow { display: flex; justify-content: center; margin: 6px 0; }
+  .connector-arrow { display: flex; flex-direction: column; align-items: center; margin: 4px 0; }
+  .connector-pill { font-size: 10px; color: #2E75B6; font-weight: 600; background: #EFF6FF; border: 1px solid #2E75B6; border-radius: 20px; padding: 2px 10px; margin: 2px 0; }
+  .metric-badge { background: #fff; border: 2px solid; border-radius: 20px; padding: 4px 14px; display: flex; gap: 6px; align-items: center; }
+  .mb-label { font-size: 11px; color: #666; font-weight: 600; }
+  .mb-value { font-size: 13px; font-weight: 900; }
+  .funnel-layers { display: flex; gap: 10px; flex-wrap: wrap; }
+  .funnel-layer { flex: 1; min-width: 140px; border: 2px solid; border-radius: 8px; padding: 10px 12px; text-align: center; }
+  .funnel-layer .fcode { font-weight: 900; font-size: 16px; }
+  .funnel-layer .fname { font-size: 11px; font-weight: 600; margin-bottom: 6px; }
+  .funnel-layer .fdetail { font-size: 11px; color: #555; }
+  .campaign-setup { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .setup-card { flex: 1; min-width: 130px; background: #fff; border: 1px solid; border-radius: 8px; padding: 10px 12px; text-align: center; }
+  .setup-icon { font-size: 20px; }
+  .setup-label { font-size: 12px; font-weight: 700; margin-top: 4px; }
+  .setup-detail { font-size: 11px; color: #666; margin-top: 3px; }
+  .decision-box { background: #FFF8E6; border: 2px solid #D4A010; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  .decision-title { font-weight: 800; font-size: 14px; color: #D4A010; margin-bottom: 12px; text-align: center; }
+  .decision-lanes { display: flex; gap: 12px; flex-wrap: wrap; }
+  .decision-lane { flex: 1; min-width: 220px; border-radius: 8px; padding: 14px; border: 2px solid; }
+  .decision-lane-title { font-weight: 800; font-size: 13px; margin-bottom: 10px; }
+  .decision-item { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 7px; font-size: 12px; }
+  .repeat-block { background: #1F3864; color: #fff; border-radius: 10px; padding: 14px 20px; text-align: center; }
+  .chat-outcome-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .chat-outcome { flex: 1; min-width: 180px; border: 2px solid; border-radius: 8px; padding: 12px; }
+  .chat-outcome-title { font-weight: 700; font-size: 12px; margin-bottom: 6px; }
+  .chat-outcome-detail { font-size: 12px; color: #333; }
+
+  /* DTC End-to-End */
+  .dtc-banner { background: #1F3864; color: #fff; border-radius: 10px; padding: 14px 20px; margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: center; }
+  .dtc-step-icon { text-align: center; }
+  .dtc-step-icon .dicon { font-size: 18px; }
+  .dtc-step-icon .dlabel { font-size: 10px; font-weight: 700; opacity: 0.85; }
+  .kpi-strip { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+  .kpi-card { flex: 1; min-width: 150px; background: #fff; border: 2px solid #375623; border-radius: 10px; padding: 12px 16px; text-align: center; }
+  .kpi-card .kicon { font-size: 20px; }
+  .kpi-card .klabel { font-size: 10px; color: #666; margin-top: 4px; font-weight: 600; }
+  .kpi-card .kvalue { font-size: 22px; font-weight: 900; color: #375623; margin-top: 2px; }
+  .dtc-stage { margin-bottom: 14px; background: #fff; border: 2px solid; border-radius: 10px; overflow: hidden; }
+  .dtc-stage-header { color: #fff; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; }
+  .dtc-stage-header .shlabel { font-weight: 800; font-size: 14px; }
+  .dtc-stage-header .showner { font-size: 11px; opacity: 0.85; }
+  .dtc-stage-body { padding: 14px 18px; }
+  .dtc-step-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+  .dtc-step-row .dstepicon { font-size: 15px; min-width: 22px; }
+  .dtc-step-row .dsteptext { font-size: 13px; }
+  .dtc-branches { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .dtc-branch { flex: 1; min-width: 180px; border: 2px solid; border-radius: 8px; padding: 10px 14px; }
+  .dtc-branch-title { font-weight: 800; font-size: 13px; }
+  .dtc-branch-detail { font-size: 12px; color: #444; margin-top: 4px; }
+  .aged-label { font-size: 11px; font-weight: 700; margin-bottom: 8px; margin-top: 14px; }
+  .aged-buckets { display: flex; gap: 8px; flex-wrap: wrap; }
+  .aged-bucket { border: 2px solid; border-radius: 8px; padding: 8px 16px; font-weight: 700; font-size: 13px; color: #333; }
+  .tele-kpis { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid #ddd; }
+  .tele-kpi { background: #fff; border: 1px solid; border-radius: 8px; padding: 8px 14px; text-align: center; flex: 1; min-width: 110px; }
+  .tele-kpi .tklabel { font-size: 10px; color: #666; font-weight: 600; }
+  .tele-kpi .tkvalue { font-size: 18px; font-weight: 900; margin-top: 2px; }
+
+  /* KPI Roll-up */
+  .kpi-rollup-intro { font-size: 12px; color: #666; margin-bottom: 16px; }
+  .driver-card { margin-bottom: 14px; background: #fff; border: 1px solid #dde; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+  .driver-header { color: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+  .driver-num { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; flex-shrink: 0; }
+  .driver-label { font-weight: 700; font-size: 14px; }
+  .driver-note { font-size: 11px; opacity: 0.8; margin-top: 2px; }
+  .driver-chain { padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .chain-tag { font-size: 12px; padding: 4px 10px; background: #f4f8ff; border-radius: 20px; color: #1F3864; border: 1px solid #d0e0f0; }
+  .chain-sep { font-size: 12px; color: #999; font-weight: 700; }
+  .open-items { margin-top: 24px; background: #FFF0F0; border: 2px solid #C00000; border-radius: 10px; padding: 18px; }
+  .open-items-title { font-weight: 800; font-size: 14px; color: #C00000; margin-bottom: 12px; }
+  .open-item { display: flex; gap: 12px; margin-bottom: 8px; padding: 10px 12px; background: #fff; border-radius: 6px; border: 1px solid #f0b0b0; }
+  .oi-when { min-width: 110px; font-weight: 700; font-size: 12px; color: #C00000; }
+  .oi-what { flex: 1; font-size: 12px; color: #444; }
+  .oi-who { min-width: 120px; font-size: 11px; color: #888; text-align: right; }
+
+  @media (max-width: 700px) {
+    .seat-grid { grid-template-columns: 1fr; }
+    .metric-grid { grid-template-columns: 1fr; }
+    .cluster-row { flex-direction: column; align-items: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>EaseBrew DTC — Organizational Structure &amp; Metrics</h1>
+  <p>Facebook Messenger · COD · June 2026 · DTC Head: Arnel → CEO: Jayson</p>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('org')">🏗 Org Chart</button>
+  <button class="tab-btn" onclick="switchTab('metrics')">📐 Key Metrics</button>
+  <button class="tab-btn" onclick="switchTab('flow')">🔄 Process Flow</button>
+  <button class="tab-btn" onclick="switchTab('metaflow')">📣 Meta &amp; Chat Flow</button>
+  <button class="tab-btn" onclick="switchTab('dtcflow')">💬 DTC End-to-End</button>
+  <button class="tab-btn" onclick="switchTab('kpis')">📊 KPI Roll-up</button>
+</div>
+
+<div class="content">
+
+  <!-- ═══ ORG CHART ═══ -->
+  <div class="tab-panel active" id="tab-org">
+    <p class="note">Click any seat to see KRAs, ownership, key metrics, and what they feed upward.</p>
+
+    <div class="org-center">
+      <div class="org-box" style="background:#1F3864;color:#fff;border-color:#0d2040;width:220px;"
+        onclick="toggleSeat('Jayson')">
+        <div class="name">JAYSON</div>
+        <div class="sub">CEO · TopBliss</div>
+      </div>
+      <div class="arrow-v" style="margin:4px 0;">
+        <div class="line" style="background:#1F3864;"></div>
+        <div class="head" style="border-top-color:#1F3864;"></div>
+      </div>
+      <div class="org-box" style="background:#2E75B6;color:#fff;border-color:#1a5a9a;width:280px;"
+        onclick="toggleSeat('Arnel')">
+        <div class="name">ARNEL</div>
+        <div class="sub">DTC Head · Owns full P&amp;L
+Revenue +15% MoM · Margin ≥15%</div>
+      </div>
+      <div class="arrow-v" style="margin:4px 0;">
+        <div class="line" style="background:#2E75B6;"></div>
+        <div class="head" style="border-top-color:#2E75B6;"></div>
+      </div>
+
+      <div class="cluster-row">
+        <!-- Marketing -->
+        <div class="cluster">
+          <div class="cluster-header" style="background:#C55A11;width:350px;">MARKETING CLUSTER</div>
+          <div class="cluster-body" style="border:2px solid #9a4209;background:#fffaf7;width:350px;">
+            <div class="org-box" style="background:#C55A11;color:#fff;border-color:#9a4209;width:290px;" onclick="toggleSeat('Allan')">
+              <div class="name">ALLAN</div>
+              <div class="sub">Media Buyer · ₱20/msg · CTR 1–2%
+Hook 30% · Hold 20% · ROAS 4.5–7×</div>
+            </div>
+            <div style="display:flex;gap:10px;">
+              <div class="org-box" style="background:#FCE4D6;color:#7a3000;border-color:#C55A11;width:138px;" onclick="toggleSeat('Cristal')">
+                <div class="name">CRISTAL</div>
+                <div class="sub">Graphic Artist
+Hook Rate 30%</div>
+              </div>
+              <div class="org-box" style="background:#FCE4D6;color:#7a3000;border-color:#C55A11;width:138px;" onclick="toggleSeat('Xian')">
+                <div class="name">XIAN</div>
+                <div class="sub">Video Editor
+Hold Rate 20%</div>
+              </div>
+            </div>
+            <div class="cluster-note">Messaging Campaign · TOFU→MOFU→BOFU · Feeds CAC</div>
+          </div>
+        </div>
+
+        <!-- Sales -->
+        <div class="cluster">
+          <div class="cluster-header" style="background:#375623;width:380px;">SALES CLUSTER</div>
+          <div class="cluster-body" style="border:2px solid #243b17;background:#f5faf5;width:380px;">
+            <div class="org-box" style="background:#375623;color:#fff;border-color:#243b17;width:310px;" onclick="toggleSeat('Maricris')">
+              <div class="name">MARICRIS</div>
+              <div class="sub">Head of Sales (OIC)
+Chat ₱699 AOV · Tele ₱1,100 AOV · +15% MoM</div>
+            </div>
+            <div style="display:flex;gap:10px;">
+              <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+                <div class="org-box" style="background:#E2EFDA;color:#1a3a0e;border-color:#375623;width:175px;" onclick="toggleSeat('Angela')">
+                  <div class="name">ANGELA</div>
+                  <div class="sub">Chat Sales
+Conv 15% · AOV ₱699</div>
+                </div>
+                <div style="font-size:10px;color:#555;">New Customer · ROAS 4.5–7×</div>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
+                <div class="org-box" style="background:#E2EFDA;color:#1a3a0e;border-color:#375623;width:175px;" onclick="toggleSeat('Farah')">
+                  <div class="name">FARAH</div>
+                  <div class="sub">Telesales
+Conv 18% · AOV ₱1,100</div>
+                </div>
+                <div style="font-size:10px;color:#555;">Re-order · 60–70 calls/day</div>
+              </div>
+            </div>
+            <div class="cluster-note">Feeds: Conv % + Repeat Revenue % | RTS ≤5%</div>
+          </div>
+        </div>
+
+        <!-- Intel -->
+        <div class="cluster">
+          <div class="cluster-header" style="background:#7030A0;width:200px;">INTELLIGENCE</div>
+          <div class="cluster-body" style="border:2px solid #4e2070;background:#f8f3fc;width:200px;">
+            <div class="org-box" style="background:#7030A0;color:#fff;border-color:#4e2070;width:168px;" onclick="toggleSeat('Mariann')">
+              <div class="name">MARIANN</div>
+              <div class="sub">Data / Intelligence
+Baselines · LTV · Cohorts</div>
+            </div>
+            <div class="cluster-note">Gates all PENDING targets</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Seat Detail Panel -->
+    <div id="seat-detail" style="display:none;"></div>
+  </div>
+
+  <!-- ═══ KEY METRICS ═══ -->
+  <div class="tab-panel" id="tab-metrics">
+    <p class="note">All hardcoded KPIs and targets across the DTC engine, by function.</p>
+    <div class="banner-blue">
+      <span class="title">Revenue Growth Target</span>
+      <span class="big">+15% MoM</span>
+      <span class="guards">Net Margin Floor: <strong style="color:#A8E6CF;">≥15%</strong> &nbsp;·&nbsp; RTS Guard: <strong style="color:#FFB3B3;">≤5%</strong></span>
+    </div>
+    <div class="funnel-glance">
+      <h3>DTC Funnel at a Glance</h3>
+      <div class="funnel-flow">
+        <div class="funnel-chip" style="background:#C55A11;"><div class="flabel">AD SPEND</div><div class="fsub">₱20 / msg</div></div>
+        <span style="font-size:16px;color:#bbb;font-weight:700;">→</span>
+        <div class="funnel-chip" style="background:#C55A11;"><div class="flabel">CTR</div><div class="fsub">1–2%</div></div>
+        <span style="font-size:16px;color:#bbb;font-weight:700;">→</span>
+        <div class="funnel-chip" style="background:#C55A11;"><div class="flabel">HOOK</div><div class="fsub">30%</div></div>
+        <span style="font-size:16px;color:#bbb;font-weight:700;">→</span>
+        <div class="funnel-chip" style="background:#C55A11;"><div class="flabel">HOLD</div><div class="fsub">20%</div></div>
+        <span style="font-size:16px;color:#bbb;font-weight:700;">→</span>
+        <div class="funnel-chip" style="background:#375623;"><div class="flabel">CHAT CLOSE</div><div class="fsub">15% · ₱699 AOV</div></div>
+        <span style="font-size:16px;color:#bbb;font-weight:700;">→</span>
+        <div class="funnel-chip" style="background:#7030A0;"><div class="flabel">DELIVER</div><div class="fsub">RTS ≤5%</div></div>
+        <span style="font-size:16px;color:#bbb;font-weight:700;">→</span>
+        <div class="funnel-chip" style="background:#375623;"><div class="flabel">RE-ORDER</div><div class="fsub">18% · ₱1,100 AOV</div></div>
+        <span style="font-size:16px;color:#bbb;font-weight:700;">→</span>
+        <div class="funnel-chip" style="background:#2E75B6;"><div class="flabel">ROAS</div><div class="fsub">4.5–7×</div></div>
+      </div>
+    </div>
+    <div class="metric-grid">
+      <div class="metric-card" style="border-color:#9a4209;">
+        <div class="metric-card-header" style="background:#FCE4D6;color:#7a3000;">📣 Meta Marketing — Messaging Campaign</div>
+        <div class="metric-card-body">
+          <div class="metric-pill" style="background:#FEF3EA;border-color:#C55A11;"><span class="plabel" style="color:#C55A11;">Campaign Type</span><span class="pvalue" style="color:#C55A11;">Messaging (Facebook / Instagram)</span></div>
+          <div class="metric-pill" style="background:#FEF3EA;border-color:#C55A11;"><span class="plabel" style="color:#C55A11;">Funnel</span><span class="pvalue" style="color:#C55A11;">TOFU → MOFU → BOFU</span></div>
+          <div class="metric-pill" style="background:#FEF3EA;border-color:#C55A11;"><span class="plabel" style="color:#C55A11;">Cost per Message</span><span class="pvalue" style="color:#C55A11;">₱20</span></div>
+          <div class="metric-pill" style="background:#EDF7ED;border-color:#375623;"><span class="plabel" style="color:#375623;">Click-Through Rate</span><span class="pvalue" style="color:#375623;">1–2%</span></div>
+          <div class="metric-pill" style="background:#EDF7ED;border-color:#375623;"><span class="plabel" style="color:#375623;">Hook Rate</span><span class="pvalue" style="color:#375623;">30%</span></div>
+          <div class="metric-pill" style="background:#EDF7ED;border-color:#375623;"><span class="plabel" style="color:#375623;">Hold Rate</span><span class="pvalue" style="color:#375623;">20%</span></div>
+          <div class="metric-pill" style="background:#F5F0FA;border-color:#7030A0;"><span class="plabel" style="color:#7030A0;">ROAS Target</span><span class="pvalue" style="color:#7030A0;">4.5–7× (New + Follow-up)</span></div>
+        </div>
+      </div>
+      <div class="metric-card" style="border-color:#243b17;">
+        <div class="metric-card-header" style="background:#E2EFDA;color:#1a3a0e;">💬 Chat Sales — New Customer</div>
+        <div class="metric-card-body">
+          <div class="metric-pill" style="background:#EFF3FB;border-color:#2E75B6;"><span class="plabel" style="color:#1F3864;">Segment</span><span class="pvalue" style="color:#1F3864;">New Customer Acquisition</span></div>
+          <div class="metric-pill" style="background:#EDF7ED;border-color:#375623;"><span class="plabel" style="color:#1a3a0e;">Conversion Rate</span><span class="pvalue" style="color:#1a3a0e;">15%</span></div>
+          <div class="metric-pill" style="background:#FFF8E6;border-color:#D4A010;"><span class="plabel" style="color:#7a5000;">AOV</span><span class="pvalue" style="color:#7a5000;">₱699</span></div>
+          <div class="metric-pill" style="background:#E6F4EA;border-color:#375623;"><span class="plabel" style="color:#1a3a0e;">Follow-up Growth</span><span class="pvalue" style="color:#1a3a0e;">+15% MoM</span></div>
+          <div class="metric-pill" style="background:#F5F0FA;border-color:#7030A0;"><span class="plabel" style="color:#3a1060;">ROAS Target</span><span class="pvalue" style="color:#3a1060;">4.5–7×</span></div>
+        </div>
+      </div>
+      <div class="metric-card" style="border-color:#243b17;">
+        <div class="metric-card-header" style="background:#375623;color:#fff;">📞 Telesales — Re-order &amp; Retention</div>
+        <div class="metric-card-body">
+          <div class="metric-pill" style="background:#EFF3FB;border-color:#2E75B6;"><span class="plabel" style="color:#1F3864;">Segment</span><span class="pvalue" style="color:#1F3864;">Re-order &amp; Retention</span></div>
+          <div class="metric-pill" style="background:#F4F8FF;border-color:#2E75B6;"><span class="plabel" style="color:#1F3864;">Calls per Day</span><span class="pvalue" style="color:#1F3864;">60–70</span></div>
+          <div class="metric-pill" style="background:#EDF7ED;border-color:#375623;"><span class="plabel" style="color:#1a3a0e;">Conversion Rate</span><span class="pvalue" style="color:#1a3a0e;">18%</span></div>
+          <div class="metric-pill" style="background:#FFF8E6;border-color:#D4A010;"><span class="plabel" style="color:#7a5000;">AOV</span><span class="pvalue" style="color:#7a5000;">₱1,100</span></div>
+          <div class="metric-pill" style="background:#E6F4EA;border-color:#375623;"><span class="plabel" style="color:#1a3a0e;">Retention Growth</span><span class="pvalue" style="color:#1a3a0e;">+15% MoM</span></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="metric-card" style="border-color:#5a2808;">
+          <div class="metric-card-header" style="background:#843C0C;color:#fff;">↩️ RTS Management</div>
+          <div class="metric-card-body">
+            <div class="metric-pill" style="background:#FFF0F0;border-color:#C00000;"><span class="plabel" style="color:#7a0000;">RTS Rate Target</span><span class="pvalue" style="color:#7a0000;">≤5%</span></div>
+            <div class="metric-pill" style="background:#EFF3FB;border-color:#2E75B6;"><span class="plabel" style="color:#1F3864;">Split</span><span class="pvalue" style="color:#1F3864;">Chat-driven → Angela · Logistics → RTS Team</span></div>
+          </div>
+        </div>
+        <div class="metric-card" style="border-color:#1a5a9a;">
+          <div class="metric-card-header" style="background:#2E75B6;color:#fff;">📈 Overall Growth Targets</div>
+          <div class="metric-card-body">
+            <div class="metric-pill" style="background:#E6F4EA;border-color:#375623;"><span class="plabel" style="color:#1a3a0e;">Overall Revenue Growth</span><span class="pvalue" style="color:#1a3a0e;">+15% MoM</span></div>
+            <div class="metric-pill" style="background:#FFF0F0;border-color:#C00000;"><span class="plabel" style="color:#7a0000;">Net Margin Floor</span><span class="pvalue" style="color:#7a0000;">≥15% net contribution</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="aov-row">
+      <h3>AOV Comparison — Chat vs Telesales</h3>
+      <div class="aov-flex">
+        <div class="aov-box" style="background:#EDF7ED;border-color:#375623;">
+          <div class="alabel" style="color:#375623;">CHAT SALES (Angela)</div>
+          <div class="abig" style="color:#375623;">₱699</div>
+          <div class="asub">New Customer · Conv 15%</div>
+        </div>
+        <div class="aov-vs">vs</div>
+        <div class="aov-box" style="background:#EDF7ED;border-color:#243b17;">
+          <div class="alabel" style="color:#243b17;">TELESALES (Farah)</div>
+          <div class="abig" style="color:#243b17;">₱1,100</div>
+          <div class="asub">Re-order · Conv 18% · 60–70 calls/day</div>
+        </div>
+        <div class="aov-box" style="background:#FFF8E6;border-color:#D4A010;min-width:160px;">
+          <div class="alabel" style="color:#7a5000;">AOV LIFT</div>
+          <div class="abig" style="color:#7a5000;">+57%</div>
+          <div class="asub">Telesales vs Chat</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PROCESS FLOW ═══ -->
+  <div class="tab-panel" id="tab-flow">
+    <p class="note">Full DTC loop: Ad Spend → Conversation → Close → Deliver → Retain → Signal Back. Click a stage to expand steps.</p>
+    <div class="signal-note">
+      <strong>Signal Loop (KRA 1):</strong> LEAD on Messenger entry → INITIATE on confirmed order → PURCHASE on confirmed delivery. All ad optimization is blind until this loop is live.
+    </div>
+    <div id="process-stages"></div>
+  </div>
+
+  <!-- ═══ META & CHAT FLOW ═══ -->
+  <div class="tab-panel" id="tab-metaflow">
+    <p class="note">Andromeda Funnel System — from creative planning to chat conversion. Two lanes running in parallel: Media Buying (Allan) and Chat Sales (Angela).</p>
+    <div class="flow-legend">
+      <div class="legend-pill" style="border-color:#C55A11;"><div class="legend-dot" style="background:#C55A11;"></div><span class="legend-label" style="color:#C55A11;">📣 Meta / Media Buying (Allan)</span></div>
+      <div class="legend-pill" style="border-color:#375623;"><div class="legend-dot" style="background:#375623;"></div><span class="legend-label" style="color:#375623;">💬 Chat Sales (Angela)</span></div>
+      <div class="legend-pill" style="border-color:#2E75B6;"><div class="legend-dot" style="background:#2E75B6;"></div><span class="legend-label" style="color:#2E75B6;">🔁 Loop / Repeat</span></div>
+      <div class="legend-pill" style="border-color:#D4A010;"><div class="legend-dot" style="background:#D4A010;"></div><span class="legend-label" style="color:#D4A010;">⚡ Decision Point</span></div>
+    </div>
+
+    <!-- Phase 1 -->
+    <div class="phase-block" style="background:#FEF3EA;border-color:#C55A11;">
+      <div class="phase-header" style="background:#C55A11;">
+        <div><span class="phase-label">PHASE 1</span><span class="phase-title">Creative Planning — Andromeda Funnel System</span></div>
+        <div class="phase-owner">Owner: Arnel (Angle) · Cristal (Graphics) · Xian (Video)</div>
+      </div>
+      <div class="phase-body">
+        <div class="flow-step" style="border-color:#C55A1144;">
+          <span class="flow-step-icon">🎯</span>
+          <div><div class="flow-step-title" style="color:#C55A11;">Arnel Sets the Angle</div><div class="flow-step-detail">Campaign angle, hook concept, and target problem defined. This is the company's IP — NOT the buyer's to set. Angle drives all 30 creatives below.</div></div>
+        </div>
+        <div class="flow-arrow"><div style="display:flex;flex-direction:column;align-items:center;"><div style="width:2px;height:14px;background:#bbb;"></div><div style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #bbb;"></div></div></div>
+        <div style="background:#fff;border:2px solid #C55A11;border-radius:10px;padding:14px;margin-bottom:4px;">
+          <div style="font-weight:700;font-size:13px;color:#C55A11;margin-bottom:10px;text-align:center;">📦 Plan &amp; Create 10 Creatives per Funnel Layer (30 Total)</div>
+          <div class="funnel-layers">
+            <div class="funnel-layer" style="background:#FEF3EA;border-color:#C55A11;">
+              <div class="fcode" style="color:#C55A11;">TOFU</div>
+              <div class="fname" style="color:#C55A11;">Top of Funnel</div>
+              <div class="fdetail">10 Creatives<br>Problem-angle hook<br>Cold audience awareness</div>
+            </div>
+            <div class="funnel-layer" style="background:#FFF8E6;border-color:#D4A010;">
+              <div class="fcode" style="color:#D4A010;">MOFU</div>
+              <div class="fname" style="color:#D4A010;">Middle of Funnel</div>
+              <div class="fdetail">10 Creatives<br>Social proof / testimonials<br>Warm audience — trust build</div>
+            </div>
+            <div class="funnel-layer" style="background:#EDF7ED;border-color:#375623;">
+              <div class="fcode" style="color:#375623;">BOFU</div>
+              <div class="fname" style="color:#375623;">Bottom of Funnel</div>
+              <div class="fdetail">10 Creatives<br>Offer / urgency / CTA<br>Hot audience — conversion</div>
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <div class="metric-badge" style="border-color:#C55A11;"><span class="mb-label">Hook Rate</span><span class="mb-value" style="color:#C55A11;">30%</span></div>
+            <div class="metric-badge" style="border-color:#C55A11;"><span class="mb-label">Hold Rate</span><span class="mb-value" style="color:#C55A11;">20%</span></div>
+            <div class="metric-badge" style="border-color:#C55A11;"><span class="mb-label">CTR Target</span><span class="mb-value" style="color:#C55A11;">1–2%</span></div>
+            <div class="metric-badge" style="border-color:#C55A11;"><span class="mb-label">Cost / Message</span><span class="mb-value" style="color:#C55A11;">₱20</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector-arrow"><div style="width:2px;height:16px;background:#2E75B6;"></div><div class="connector-pill">Creatives ready → notify Chat Sales</div><div style="width:2px;height:16px;background:#2E75B6;"></div><div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #2E75B6;"></div></div>
+
+    <!-- Phase 2 -->
+    <div class="phase-block" style="background:#EDF7ED;border-color:#375623;">
+      <div class="phase-header" style="background:#375623;">
+        <div><span class="phase-label">PHASE 2</span><span class="phase-title">Inform Chat Sales Before Running Ads</span></div>
+        <div class="phase-owner">Owner: Allan → Angela (mandatory gate)</div>
+      </div>
+      <div class="phase-body">
+        <div class="flow-step" style="border-color:#37562344;">
+          <span class="flow-step-icon">📢</span>
+          <div><div class="flow-step-title" style="color:#375623;">Allan Notifies Angela</div><div class="flow-step-detail">New ads per funnel are ready to launch. Chat flow must be confirmed live and matched to each funnel layer before any ad goes live. HARD RULE: zero blind launches.</div></div>
+        </div>
+        <div class="flow-arrow"><div style="display:flex;flex-direction:column;align-items:center;"><div style="width:2px;height:14px;background:#bbb;"></div><div style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #bbb;"></div></div></div>
+        <div class="flow-step" style="border-color:#37562344;">
+          <span class="flow-step-icon">✅</span>
+          <div><div class="flow-step-title" style="color:#375623;">Angela Confirms Chat Flow Ready</div><div class="flow-step-detail">Triage script, objection handling, and close flow matched to TOFU / MOFU / BOFU ad angle. If not ready → ad waits. Flow readiness is Angela's gate.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector-arrow"><div style="width:2px;height:16px;background:#2E75B6;"></div><div class="connector-pill">Chat confirmed → campaign setup begins</div><div style="width:2px;height:16px;background:#2E75B6;"></div><div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #2E75B6;"></div></div>
+
+    <!-- Phase 3 -->
+    <div class="phase-block" style="background:#FEF3EA;border-color:#C55A11;">
+      <div class="phase-header" style="background:#C55A11;">
+        <div><span class="phase-label">PHASE 3</span><span class="phase-title">Advertiser Prepares Campaign Setup</span></div>
+        <div class="phase-owner">Owner: Allan (Media Buyer)</div>
+      </div>
+      <div class="phase-body">
+        <div class="campaign-setup">
+          <div class="setup-card" style="border-color:#C55A11;"><div class="setup-icon">📁</div><div class="setup-label" style="color:#C55A11;">Campaign</div><div class="setup-detail">Objective: Messages / Leads</div></div>
+          <div class="setup-card" style="border-color:#C55A11;"><div class="setup-icon">🎯</div><div class="setup-label" style="color:#C55A11;">Ad Set</div><div class="setup-detail">Audience, placement, budget</div></div>
+          <div class="setup-card" style="border-color:#C55A11;"><div class="setup-icon">🖼</div><div class="setup-label" style="color:#C55A11;">Ads</div><div class="setup-detail">TOFU / MOFU / BOFU matched creatives</div></div>
+          <div class="setup-card" style="border-color:#C55A11;"><div class="setup-icon">📡</div><div class="setup-label" style="color:#C55A11;">Tracking</div><div class="setup-detail">UTMs + signal loop (Lead → Initiate → Purchase)</div></div>
+        </div>
+        <div class="flow-arrow"><div style="display:flex;flex-direction:column;align-items:center;"><div style="width:2px;height:14px;background:#bbb;"></div><div style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #bbb;"></div></div></div>
+        <div class="flow-step" style="border-color:#C55A1144;">
+          <span class="flow-step-icon">⏰</span>
+          <div><div class="flow-step-title" style="color:#C55A11;">Schedule Ads for Activation</div><div class="flow-step-detail">Ads go live per schedule. Frequency monitored from day 1 — flag at 3.3+, action at 2.5 creep. Cost per message target: ₱20.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector-arrow"><div style="width:2px;height:16px;background:#2E75B6;"></div><div class="connector-pill">Ads live → 3–5 days data collection</div><div style="width:2px;height:16px;background:#2E75B6;"></div><div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #2E75B6;"></div></div>
+
+    <!-- Phase 4 -->
+    <div class="phase-block" style="background:#F4F8FF;border-color:#2E75B6;">
+      <div class="phase-header" style="background:#2E75B6;">
+        <div><span class="phase-label">PHASE 4</span><span class="phase-title">Wait 3–5 Days for Data Collection</span></div>
+        <div class="phase-owner">Owner: Allan — no optimization during this window</div>
+      </div>
+      <div class="phase-body">
+        <div class="flow-step" style="border-color:#2E75B644;">
+          <span class="flow-step-icon">⏳</span>
+          <div><div class="flow-step-title" style="color:#2E75B6;">Learning Phase — Do Not Touch</div><div class="flow-step-detail">Allow Meta's algorithm to collect sufficient data. No budget changes, no ad edits. Minimum data threshold before analysis is valid.</div></div>
+        </div>
+        <div class="flow-arrow"><div style="display:flex;flex-direction:column;align-items:center;"><div style="width:2px;height:14px;background:#bbb;"></div><div style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #bbb;"></div></div></div>
+        <div class="flow-step" style="border-color:#2E75B644;">
+          <span class="flow-step-icon">📊</span>
+          <div><div class="flow-step-title" style="color:#2E75B6;">Analyze Campaign Performance</div><div class="flow-step-detail">Review: CTR (target 1–2%), Hook Rate (30%), Hold Rate (20%), Cost per Message (₱20), ROAS (4.5–7×). Identify winners vs losers.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector-arrow"><div style="width:2px;height:16px;background:#2E75B6;"></div><div class="connector-pill">Analysis complete → decision point</div><div style="width:2px;height:16px;background:#2E75B6;"></div><div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #2E75B6;"></div></div>
+
+    <!-- Phase 5: Decision -->
+    <div class="decision-box">
+      <div class="decision-title">⚡ DECISION POINT — Winning Ads vs Losing Ads</div>
+      <div class="decision-lanes">
+        <div class="decision-lane" style="background:#EDF7ED;border-color:#375623;">
+          <div class="decision-lane-title" style="color:#375623;">✅ WINNING ADS</div>
+          <div class="decision-item"><span>📝</span><span style="color:#1a3a0e;">Report working ads for duplication</span></div>
+          <div class="decision-item"><span>📄</span><span style="color:#1a3a0e;">Document learnings — what angle, hook, layer won</span></div>
+          <div class="decision-item"><span>🔁</span><span style="color:#1a3a0e;">Duplicate winning ads (same creative, new ad set)</span></div>
+          <div class="decision-item"><span>📈</span><span style="color:#1a3a0e;">Scale budget in 20–30% increments — never a dump</span></div>
+          <div class="decision-item"><span>🧪</span><span style="color:#1a3a0e;">Test new angles based on winner pattern</span></div>
+        </div>
+        <div class="decision-lane" style="background:#FFF0F0;border-color:#C00000;">
+          <div class="decision-lane-title" style="color:#C00000;">❌ LOSING ADS</div>
+          <div class="decision-item"><span>⏸</span><span style="color:#7a0000;">Pause / Kill immediately — no exceptions</span></div>
+          <div class="decision-item"><span>📄</span><span style="color:#7a0000;">Document learnings — what failed and why</span></div>
+          <div class="decision-item"><span>🔁</span><span style="color:#7a0000;">Create new 10 creatives per funnel (TOFU / MOFU / BOFU) based on winner data</span></div>
+          <div class="decision-item"><span>🔄</span><span style="color:#7a0000;">Re-enter Phase 1 with new angles informed by what worked</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector-arrow"><div style="width:2px;height:16px;background:#2E75B6;"></div><div class="connector-pill">Winners scaled → chat receives new traffic</div><div style="width:2px;height:16px;background:#2E75B6;"></div><div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #2E75B6;"></div></div>
+
+    <!-- Phase 6 -->
+    <div class="phase-block" style="background:#EDF7ED;border-color:#375623;">
+      <div class="phase-header" style="background:#375623;">
+        <div><span class="phase-label">PHASE 6</span><span class="phase-title">Chat Sales — New Customer Conversion</span></div>
+        <div class="phase-owner">Owner: Angela (Chat Sales Supervisor)</div>
+      </div>
+      <div class="phase-body">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+          <div class="metric-badge" style="border-color:#375623;"><span class="mb-label">Conv Rate</span><span class="mb-value" style="color:#375623;">15%</span></div>
+          <div class="metric-badge" style="border-color:#375623;"><span class="mb-label">AOV</span><span class="mb-value" style="color:#375623;">₱699</span></div>
+          <div class="metric-badge" style="border-color:#375623;"><span class="mb-label">ROAS (w/ Meta)</span><span class="mb-value" style="color:#375623;">4.5–7×</span></div>
+          <div class="metric-badge" style="border-color:#375623;"><span class="mb-label">Growth</span><span class="mb-value" style="color:#375623;">+15% MoM</span></div>
+        </div>
+        <div class="flow-step" style="border-color:#37562344;">
+          <span class="flow-step-icon">💬</span>
+          <div><div class="flow-step-title" style="color:#375623;">Qualified Reply Enters Chat</div><div class="flow-step-detail">Ad-triggered Messenger message received. Agent responds within FRT target. Denominator (qualified reply definition) must be set at DTC Sync.</div></div>
+        </div>
+        <div class="flow-arrow"><div style="display:flex;flex-direction:column;align-items:center;"><div style="width:2px;height:14px;background:#bbb;"></div><div style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #bbb;"></div></div></div>
+        <div class="flow-step" style="border-color:#37562344;">
+          <span class="flow-step-icon">🗣</span>
+          <div><div class="flow-step-title" style="color:#375623;">Chat Flow Executed</div><div class="flow-step-detail">Triage → objection handling → close → upsell at ₱699 AOV. No pressure tactics. No false urgency — trust avatar is 40+.</div></div>
+        </div>
+        <div class="flow-arrow"><div style="display:flex;flex-direction:column;align-items:center;"><div style="width:2px;height:14px;background:#bbb;"></div><div style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #bbb;"></div></div></div>
+        <div class="chat-outcome-row">
+          <div class="chat-outcome" style="background:#EDF7ED;border-color:#375623;">
+            <div class="chat-outcome-title" style="color:#375623;">✅ CONVERTED</div>
+            <div class="chat-outcome-detail">Order confirmed → INITIATE signal fires → POS encoded → Logistics fulfillment → PURCHASE signal fires on delivery</div>
+          </div>
+          <div class="chat-outcome" style="background:#FEF3EA;border-color:#C55A11;">
+            <div class="chat-outcome-title" style="color:#C55A11;">❌ NOT CONVERTED</div>
+            <div class="chat-outcome-detail">Lead enters Database as Unconverted Chat → Telesales follow-up queue (7-day / 14-day / 30-day aged leads)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="connector-arrow"><div style="width:2px;height:16px;background:#2E75B6;"></div><div class="connector-pill">Repeat process — scale winners, refresh losers</div><div style="width:2px;height:16px;background:#2E75B6;"></div><div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #2E75B6;"></div></div>
+
+    <div class="repeat-block">
+      <div style="font-size:16px;font-weight:800;margin-bottom:6px;">🔁 REPEAT PROCESS</div>
+      <div style="font-size:12px;opacity:0.85;">Scale winners → document → create new 10 creatives per funnel → re-enter Phase 1 → optimize until ROAS 4.5–7× sustained</div>
+      <div style="display:flex;justify-content:center;gap:12px;margin-top:12px;flex-wrap:wrap;">
+        <div class="metric-badge" style="border-color:#7EC8E3;"><span class="mb-label">ROAS</span><span class="mb-value" style="color:#7EC8E3;">4.5–7×</span></div>
+        <div class="metric-badge" style="border-color:#A8E6CF;"><span class="mb-label">Conv Rate</span><span class="mb-value" style="color:#A8E6CF;">15%</span></div>
+        <div class="metric-badge" style="border-color:#A8E6CF;"><span class="mb-label">Revenue Growth</span><span class="mb-value" style="color:#A8E6CF;">+15% MoM</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ DTC END-TO-END ═══ -->
+  <div class="tab-panel" id="tab-dtcflow">
+    <p class="note">Operational flow from first chat inquiry to logistics delivery. Chat → Database → Telesales → POS → Fulfillment.</p>
+    <div class="dtc-banner">
+      <div class="dtc-step-icon"><div class="dicon">💬</div><div class="dlabel">CHAT</div></div>
+      <span style="font-size:18px;opacity:0.5;">→</span>
+      <div class="dtc-step-icon"><div class="dicon">🗂️</div><div class="dlabel">DATABASE</div></div>
+      <span style="font-size:18px;opacity:0.5;">→</span>
+      <div class="dtc-step-icon"><div class="dicon">📞</div><div class="dlabel">TELESALES</div></div>
+      <span style="font-size:18px;opacity:0.5;">→</span>
+      <div class="dtc-step-icon"><div class="dicon">💰</div><div class="dlabel">POS</div></div>
+      <span style="font-size:18px;opacity:0.5;">→</span>
+      <div class="dtc-step-icon"><div class="dicon">🚚</div><div class="dlabel">LOGISTICS</div></div>
+    </div>
+    <div class="kpi-strip">
+      <div class="kpi-card"><div class="kicon">💰</div><div class="klabel">Daily Quota / Agent</div><div class="kvalue">₱13,000</div></div>
+      <div class="kpi-card"><div class="kicon">📊</div><div class="klabel">Conv Rate Target</div><div class="kvalue">18%</div></div>
+      <div class="kpi-card"><div class="kicon">📞</div><div class="klabel">Min Calls / Day</div><div class="kvalue">60+ calls</div></div>
+      <div class="kpi-card"><div class="kicon">💵</div><div class="klabel">AOV</div><div class="kvalue">₱1,100</div></div>
+    </div>
+
+    <!-- Step 1: Chat -->
+    <div class="dtc-stage" style="border-color:#2E75B6;">
+      <div class="dtc-stage-header" style="background:#2E75B6;">
+        <div class="shlabel">💬 STEP 1 — CHAT DEPARTMENT</div>
+        <div class="showner">Owner: Angela (Chat Sales Supervisor)</div>
+      </div>
+      <div class="dtc-stage-body">
+        <div class="dtc-step-row"><span class="dstepicon">👤</span><span class="dsteptext" style="color:#1F3864;">Customer nag-inquire sa chat (Facebook Messenger)</span></div>
+        <div class="dtc-step-row"><span class="dstepicon">🤝</span><span class="dsteptext" style="color:#1F3864;">Chat agent responds using documented chat flow</span></div>
+        <div class="dtc-branches">
+          <div class="dtc-branch" style="background:#EDF7ED;border-color:#375623;">
+            <div class="dtc-branch-title" style="color:#375623;">✅ Converted</div>
+            <div class="dtc-branch-detail">Converted Order → goes to POS confirmation</div>
+          </div>
+          <div class="dtc-branch" style="background:#FEF3EA;border-color:#C55A11;">
+            <div class="dtc-branch-title" style="color:#C55A11;">❌ Not Converted</div>
+            <div class="dtc-branch-detail">New Customer Lead (Unconverted Chat) → enters Database for telesales follow-up</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Database -->
+    <div class="dtc-stage" style="border-color:#7030A0;">
+      <div class="dtc-stage-header" style="background:#7030A0;">
+        <div class="shlabel">🗂️ STEP 2 — DATABASE / CRM</div>
+        <div class="showner">Owner: Mariann (Intelligence) + Ops</div>
+      </div>
+      <div class="dtc-stage-body" style="color:#3a1060;">
+        <div class="dtc-step-row"><span class="dstepicon">📥</span><span class="dsteptext">Lahat ng leads pumapasok sa system</span></div>
+        <div class="dtc-step-row"><span class="dstepicon">✅</span><span class="dsteptext">Converted Chat Orders — recorded, assigned to POS</span></div>
+        <div class="dtc-step-row"><span class="dstepicon">🆕</span><span class="dsteptext">New Customer Leads (Unconverted Chat) — queued for telesales</span></div>
+        <div class="aged-label" style="color:#3a1060;">AGED LEADS IN DATABASE:</div>
+        <div class="aged-buckets">
+          <div class="aged-bucket" style="background:#E2EFDA;border-color:#375623;">7-Day Leads</div>
+          <div class="aged-bucket" style="background:#FFF2CC;border-color:#D4A010;">14-Day Leads</div>
+          <div class="aged-bucket" style="background:#FCE4D6;border-color:#C55A11;">30-Day Leads</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Telesales -->
+    <div class="dtc-stage" style="border-color:#375623;">
+      <div class="dtc-stage-header" style="background:#375623;">
+        <div class="shlabel">📞 STEP 3 — TELESALES DEPARTMENT</div>
+        <div class="showner">Owner: Farah (Telesales Supervisor) → Maricris</div>
+      </div>
+      <div class="dtc-stage-body" style="color:#1a3a0e;">
+        <div class="dtc-step-row"><span class="dstepicon">🎯</span><span class="dsteptext">Main role: Follow-up and Conversion</span></div>
+        <div class="dtc-step-row"><span class="dstepicon">📋</span><span class="dsteptext">7-day leads — tatawagan ng agents</span></div>
+        <div class="dtc-step-row"><span class="dstepicon">📋</span><span class="dsteptext">14-day leads — tatawagan ng agents</span></div>
+        <div class="dtc-step-row"><span class="dstepicon">📋</span><span class="dsteptext">30-day leads — tatawagan ng agents</span></div>
+        <div class="dtc-step-row"><span class="dstepicon">🆕</span><span class="dsteptext">New Customer Leads from chat — immediate follow-up</span></div>
+        <div class="dtc-step-row"><span class="dstepicon">📅</span><span class="dsteptext">Monthly dialer campaign — assigned per agent</span></div>
+        <div class="dtc-step-row"><span class="dstepicon">🔄</span><span class="dsteptext">Manual list para sa lost / reactivation customers (1× or 2× buyers)</span></div>
+        <div class="tele-kpis">
+          <div class="tele-kpi" style="border-color:#375623;"><div class="tklabel">Calls / Day</div><div class="tkvalue" style="color:#375623;">60–70</div></div>
+          <div class="tele-kpi" style="border-color:#375623;"><div class="tklabel">Conv Rate</div><div class="tkvalue" style="color:#375623;">18%</div></div>
+          <div class="tele-kpi" style="border-color:#375623;"><div class="tklabel">AOV</div><div class="tkvalue" style="color:#375623;">₱1,100</div></div>
+          <div class="tele-kpi" style="border-color:#375623;"><div class="tklabel">Daily Quota</div><div class="tkvalue" style="color:#375623;">₱13K/agent</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4: POS -->
+    <div class="dtc-stage" style="border-color:#D4A010;">
+      <div class="dtc-stage-header" style="background:#D4A010;">
+        <div class="shlabel">💰 STEP 4 — SALES CONFIRMATION (POS SYSTEM)</div>
+        <div class="showner">Owner: Ops / POS Team</div>
+      </div>
+      <div class="dtc-stage-body" style="color:#7a5000;">
+        <div class="dtc-step-row"><span class="dstepicon">✅</span><span class="dsteptext">Kapag successful ang conversion — order confirmed</span></div>
+        <div class="dtc-step-row"><span class="dstepicon">💻</span><span class="dsteptext">Encoded sa POS system</span></div>
+        <div class="dtc-step-row"><span class="dstepicon">📊</span><span class="dsteptext">Counted as sales / quota per agent</span></div>
+        <div class="dtc-step-row"><span class="dstepicon">🔄</span><span class="dsteptext">POS syncs to Warehouse for fulfillment</span></div>
+      </div>
+    </div>
+
+    <!-- Step 5: Logistics -->
+    <div class="dtc-stage" style="border-color:#7030A0;">
+      <div class="dtc-stage-header" style="background:#7030A0;">
+        <div class="shlabel">🚚 STEP 5 — LOGISTICS / FULFILLMENT</div>
+        <div class="showner">Owner: Logistics / RTS Team</div>
+      </div>
+      <div class="dtc-stage-body" style="color:#3a1060;">
+        <div class="dtc-step-row"><span class="dstepicon">📦</span><span class="dsteptext">POS orders → Warehouse</span></div>
+        <div class="dtc-step-row"><span class="dstepicon">📬</span><span class="dsteptext">Packing → Shipping</span></div>
+        <div class="dtc-step-row"><span class="dstepicon">🏠</span><span class="dsteptext">Delivery → Customer received (COD — bayad sa delivery)</span></div>
+        <div class="dtc-step-row"><span class="dstepicon">↩️</span><span class="dsteptext">RTS (Return-to-Sender) tracked — target ≤5%. Chat-driven RTS → Angela. Logistics RTS → RTS Team.</span></div>
+        <div class="dtc-step-row"><span class="dstepicon">🔁</span><span class="dsteptext">Delivered customer handed to Telesales base for reorder follow-up</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ KPI ROLL-UP ═══ -->
+  <div class="tab-panel" id="tab-kpis">
+    <p class="kpi-rollup-intro">Same five numbers, three altitudes: CEO roll-up → Arnel → seat level.</p>
+
+    <div class="driver-card">
+      <div class="driver-header" style="background:#2E75B6;">
+        <div class="driver-num">1</div>
+        <div><div class="driver-label">Revenue Growth +15% MoM</div><div class="driver-note">Chat ₱1.1M + Tele ₱1.1M = ₱2.2M base → +15% each month</div></div>
+      </div>
+      <div class="driver-chain">
+        <span class="chain-tag">Angela (15% conv · ₱699 AOV)</span><span class="chain-sep">→</span>
+        <span class="chain-tag">Farah (18% conv · ₱1,100 AOV)</span><span class="chain-sep">→</span>
+        <span class="chain-tag">Maricris (₱2.2M roll-up)</span><span class="chain-sep">→</span>
+        <span class="chain-tag">Arnel</span>
+      </div>
+    </div>
+
+    <div class="driver-card">
+      <div class="driver-header" style="background:#C00000;">
+        <div class="driver-num">2</div>
+        <div><div class="driver-label">Net Margin ≥15%</div><div class="driver-note">Revenue − COGS − Shipping − RTS cost − Ad spend</div></div>
+      </div>
+      <div class="driver-chain">
+        <span class="chain-tag">Allan (₱20/msg CAC lever)</span><span class="chain-sep">+</span>
+        <span class="chain-tag">Angela (conv 15%)</span><span class="chain-sep">+</span>
+        <span class="chain-tag">RTS ≤5%</span><span class="chain-sep">+</span>
+        <span class="chain-tag">COGS+Shipping</span><span class="chain-sep">→</span>
+        <span class="chain-tag">Arnel owns the roof</span>
+      </div>
+    </div>
+
+    <div class="driver-card">
+      <div class="driver-header" style="background:#C55A11;">
+        <div class="driver-num">3</div>
+        <div><div class="driver-label">Blended CAC (trending ↓)</div><div class="driver-note">ROAS 4.5–7× is the guardrail; CAC is the score</div></div>
+      </div>
+      <div class="driver-chain">
+        <span class="chain-tag">Allan (₱20/msg · CTR 1–2%)</span><span class="chain-sep">+</span>
+        <span class="chain-tag">Angela (15% close rate on those convs)</span><span class="chain-sep">→</span>
+        <span class="chain-tag">Combined = blended CAC</span><span class="chain-sep">→</span>
+        <span class="chain-tag">Arnel</span>
+      </div>
+    </div>
+
+    <div class="driver-card">
+      <div class="driver-header" style="background:#375623;">
+        <div class="driver-num">4</div>
+        <div><div class="driver-label">Net-Delivered Conversion %</div><div class="driver-note">15% chat conv rate, net of chat-driven RTS</div></div>
+      </div>
+      <div class="driver-chain">
+        <span class="chain-tag">Angela (15% conv · ≤5% RTS)</span><span class="chain-sep">→</span>
+        <span class="chain-tag">Maricris KRA 1</span><span class="chain-sep">→</span>
+        <span class="chain-tag">Arnel KRA 2</span>
+      </div>
+    </div>
+
+    <div class="driver-card">
+      <div class="driver-header" style="background:#7030A0;">
+        <div class="driver-num">5</div>
+        <div><div class="driver-label">Repeat Revenue % (+15% MoM)</div><div class="driver-note">18% re-order conv · AOV ₱1,100 · 60–70 calls/day</div></div>
+      </div>
+      <div class="driver-chain">
+        <span class="chain-tag">Mariann (LTV / cohorts)</span><span class="chain-sep">→</span>
+        <span class="chain-tag">Farah (18% conv · ₱1,100)</span><span class="chain-sep">→</span>
+        <span class="chain-tag">Maricris KRA 2</span><span class="chain-sep">→</span>
+        <span class="chain-tag">Arnel</span>
+      </div>
+    </div>
+
+    <div class="open-items">
+      <div class="open-items-title">🚨 CRITICAL OPEN ITEMS — block target-pacing</div>
+      <div class="open-item"><div class="oi-when">NOW — URGENT</div><div class="oi-what">~162K unworked POS orders expire in ~2 weeks (COD). Extract cash now.</div><div class="oi-who">Arnel + Ops</div></div>
+      <div class="open-item"><div class="oi-when">7 DAYS</div><div class="oi-what">Signal loop live (Lead → Initiate → Purchase → Meta). Optimization is blind without it.</div><div class="oi-who">Arnel / Fast Digital</div></div>
+      <div class="open-item"><div class="oi-when">THIS WEEK</div><div class="oi-what">Telesales ₱1.1M attribution — reorder revenue or first-order at confirmation?</div><div class="oi-who">Mariann + Maricris</div></div>
+      <div class="open-item"><div class="oi-when">FIRST DTC SYNC</div><div class="oi-what">Qualified reply denominator defined. Angela's 15% conv rate is dirty without it.</div><div class="oi-who">Angela + DTC Sync</div></div>
+      <div class="open-item"><div class="oi-when">30 DAYS</div><div class="oi-what">Driver baselines from Mariann. PENDING targets cannot harden without these.</div><div class="oi-who">Mariann</div></div>
+      <div class="open-item"><div class="oi-when">END OF JUNE</div><div class="oi-what">DTC reorder baseline (2nd-purchase-from-us rate, 6 months). Gates KRA 2.</div><div class="oi-who">Mariann</div></div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<script>
+// ── TAB SWITCHING ─────────────────────────────────────────────────────────────
+function switchTab(id) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ── SEAT DATA ─────────────────────────────────────────────────────────────────
+const SEAT_DETAILS = {
+  Jayson: {
+    title: "Jayson — CEO",
+    borderColor: "#1F3864",
+    kras: ["Watches 5 roll-up drivers: Revenue Growth +15% MoM, Net Margin ≥15%, CAC, Net-Delivered Conversion %, Repeat Revenue %"],
+    owns: ["Full business P&L", "Strategic direction"],
+    notOwns: [],
+    feeds: "Sets the targets. Reads weekly reports Wed 6–8AM.",
+    metrics: [],
+  },
+  Arnel: {
+    title: "Arnel — DTC Head",
+    borderColor: "#2E75B6",
+    kras: ["KRA 1: Connected, Measurable Machine — signals fire, sources reconcile ≥95%","KRA 2: Profitable, Scalable Throughput — ≥15% net margin, +15% MoM overall revenue","KRA 3: Self-Running System — scored next quarter"],
+    owns: ["Full DTC P&L","Net contribution margin ≥15%","Angle (positioning + IP)","Blended CAC ceiling","Data architecture"],
+    notOwns: ["Conversation volume (Allan's)","Close rate (Maricris's)","Logistics RTS"],
+    feeds: "All 5 CEO roll-up drivers",
+    metrics: [
+      { label: "Revenue Growth Target", value: "+15% MoM" },
+      { label: "Net Margin Floor", value: "≥15% net contribution" },
+      { label: "ROAS Guard", value: "4.5–7× (diagnostic guardrail)" },
+      { label: "RTS Guard", value: "≤5% RTS rate" },
+    ],
+  },
+  Allan: {
+    title: "Allan — Media Buyer (Internal)",
+    borderColor: "#C55A11",
+    kras: ["KRA 1: Capacity filled efficiently — qualified convs ≥ ceiling at cost leaving ≥15% net","KRA 2: Clean measurable machine — no blind launches, signals fire, ≥95% reconciliation","KRA 3: Winners documented — playbook built, growing toward strategy ownership"],
+    owns: ["Cost per message (target ₱20)","CTR 1–2%","Campaign deployment","His half of the signal machine"],
+    notOwns: ["Close rate","The angle","RTS"],
+    feeds: "CEO driver #3 (front of blended CAC)",
+    metrics: [
+      { label: "Cost per Message", value: "₱20" },
+      { label: "CTR", value: "1–2%" },
+      { label: "Hook Rate", value: "30%" },
+      { label: "Hold Rate", value: "20%" },
+      { label: "ROAS Target", value: "4.5–7×" },
+    ],
+  },
+  Cristal: {
+    title: "Cristal — Graphic Artist",
+    borderColor: "#C55A11",
+    kras: ["KRA 1: Statics to test queue — TOFU / MOFU / BOFU matched, on time","KRA 2 (floor): Test-readiness — every static is a legit, on-angle, testable shot"],
+    owns: ["Static creative output","First-pass craft quality"],
+    notOwns: ["Win rate (diagnostic, not scored)","The angle (Arnel's)","Deployment"],
+    feeds: "Hook Rate 30% → Allan's cost per message → CAC",
+    metrics: [
+      { label: "Hook Rate Impact", value: "Drives the 30% hook rate target" },
+      { label: "Funnel Layers", value: "TOFU / MOFU / BOFU" },
+    ],
+  },
+  Xian: {
+    title: "Xian — Video Editor",
+    borderColor: "#C55A11",
+    kras: ["KRA 1: Videos to test queue — on time, matched to TOFU / MOFU / BOFU layer","KRA 2: Hook hold rate — 3-sec grip scored (target 30% hook, 20% hold)"],
+    owns: ["Video hook output","Hook Rate (30%) and Hold Rate (20%) on on-brief videos"],
+    notOwns: ["Win rate (diagnostic)","The angle (Arnel's)","Deployment"],
+    feeds: "Hook / Hold rates → Allan's CTR 1–2% → cost per conversation → CAC",
+    metrics: [
+      { label: "Hook Rate Target", value: "30%" },
+      { label: "Hold Rate Target", value: "20%" },
+    ],
+  },
+  Maricris: {
+    title: "Maricris — Head of Sales (OIC)",
+    borderColor: "#375623",
+    kras: ["KRA 1: First Conversion — Chat closes at 15% conv rate, AOV ₱699. Target +15% MoM.","KRA 2: Repeat Revenue — Telesales reorder at 18% conv rate, AOV ₱1,100. Target +15% MoM.","KRA 3: Selling System — every seat sells better; new agent ramps fast"],
+    owns: ["Both revenue KRAs (conversion + repeat)","AOV/upsell-at-close number","Team capability"],
+    notOwns: ["Conversation volume (Allan's)","The angle (Arnel's)","Chat-driven or logistics RTS"],
+    feeds: "CEO drivers #4 (conversion %) and #5 (repeat revenue %)",
+    metrics: [
+      { label: "Chat Conv Rate", value: "15%" },
+      { label: "Chat AOV", value: "₱699" },
+      { label: "Tele Conv Rate", value: "18%" },
+      { label: "Tele AOV", value: "₱1,100" },
+      { label: "Growth Target", value: "+15% MoM both streams" },
+    ],
+  },
+  Angela: {
+    title: "Angela — Chat Sales Supervisor",
+    borderColor: "#375623",
+    kras: ["KRA 1: Net-delivered close rate 15% — new customers only. AOV ₱699.","KRA 2: Chat flow — proven, improving, any agent runs it cold. New customer growth +15% MoM."],
+    owns: ["New customer conversion rate (15%)","Chat flow artifact","First-reply speed","AOV ₱699 execution"],
+    notOwns: ["Lead volume","Lead quality","The angle","AOV number ownership (Maricris)"],
+    feeds: "Maricris KRA 1 → CEO driver #4. ROAS 4.5–7× shared with Meta.",
+    metrics: [
+      { label: "Segment", value: "New Customer" },
+      { label: "Conversion Rate", value: "15%" },
+      { label: "AOV", value: "₱699" },
+      { label: "Growth Target", value: "+15% MoM new customers" },
+    ],
+  },
+  Farah: {
+    title: "Farah — Telesales Supervisor",
+    borderColor: "#375623",
+    kras: ["KRA 1: Re-order revenue — 18% conversion rate, AOV ₱1,100. +15% MoM retention growth.","KRA 2: Follow-up cadence — 60–70 calls/day, 100% coverage, highest-LTV first."],
+    owns: ["Re-order conversion rate (18%)","AOV ₱1,100","Coverage 60–70 calls/day","Retention growth +15% MoM"],
+    notOwns: ["First conversion (Angela's)","Confirmation (task)","RTS","AOV number ownership (Maricris)"],
+    feeds: "Maricris KRA 2 → CEO driver #5 (Repeat Revenue %)",
+    metrics: [
+      { label: "Segment", value: "Re-order & Retention" },
+      { label: "Calls per Day", value: "60–70" },
+      { label: "Conversion Rate", value: "18%" },
+      { label: "AOV", value: "₱1,100" },
+      { label: "Retention Growth", value: "+15% MoM" },
+    ],
+  },
+  Mariann: {
+    title: "Mariann — Intelligence",
+    borderColor: "#7030A0",
+    kras: ["Pull DTC reorder baseline → set June KRA 2 target","Resolve telesales ₱1.1M attribution — reorder or first-order at confirmation?","Land driver baselines: CAC, conversion rate, repeat revenue rate"],
+    owns: ["Baselines, cohort/LTV analysis","Measurement accuracy","All PENDING target gates"],
+    notOwns: ["Revenue outcomes — she produces the intelligence; others produce revenue"],
+    feeds: "All PENDING targets across the org. Gates multiple KRAs.",
+    metrics: [
+      { label: "Key Baseline", value: "DTC reorder rate (2nd-purchase, last 6 months)" },
+      { label: "Key Question", value: "Is tele ₱1.1M reorder or first-order at confirmation?" },
+    ],
+  },
+};
+
+let activeSeat = null;
+function toggleSeat(name) {
+  if (activeSeat === name) {
+    activeSeat = null;
+    document.getElementById('seat-detail').style.display = 'none';
+    return;
+  }
+  activeSeat = name;
+  const d = SEAT_DETAILS[name];
+  if (!d) return;
+  const kraHTML = d.kras.map(k => `<div class="kra-item" style="border-color:${d.borderColor};">${k}</div>`).join('');
+  const metricHTML = d.metrics.length ? `
+    <div class="seat-section-label" style="color:#C55A11;margin-top:12px;">Key Metrics</div>
+    ${d.metrics.map(m => `<div class="metric-item"><span>${m.label}</span><strong>${m.value}</strong></div>`).join('')}
+  ` : '';
+  const ownsHTML = d.owns.map(o => `<div class="owns-item">✓ ${o}</div>`).join('');
+  const notOwnsHTML = d.notOwns.length ? `
+    <div class="seat-section-label" style="color:#C00000;margin-top:12px;">NOT Owned ✗</div>
+    ${d.notOwns.map(o => `<div class="notowns-item">✗ ${o}</div>`).join('')}
+  ` : '';
+  const el = document.getElementById('seat-detail');
+  el.style.display = 'block';
+  el.style.borderColor = d.borderColor;
+  el.innerHTML = `
+    <div class="seat-detail-header">
+      <div class="seat-detail-title" style="color:${d.borderColor};">${d.title}</div>
+      <button class="seat-close" onclick="toggleSeat('${name}')">✕</button>
+    </div>
+    <div class="seat-grid">
+      <div>
+        <div class="seat-section-label" style="color:${d.borderColor};">KRAs</div>
+        ${kraHTML}${metricHTML}
+      </div>
+      <div>
+        <div class="seat-section-label" style="color:#375623;">Owns ✓</div>
+        ${ownsHTML}${notOwnsHTML}
+      </div>
+      <div>
+        <div class="seat-section-label" style="color:#C55A11;">Feeds Upward</div>
+        <div class="feeds-box">${d.feeds}</div>
+      </div>
+    </div>
+  `;
+  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ── PROCESS STAGES ────────────────────────────────────────────────────────────
+const STAGES = [
+  {
+    id:"s1", label:"STAGE 1 — Ad Spend → Conversation",
+    sublabel:"Cost per Message ₱20 · CTR 1–2% · Hook 30% · Hold 20%",
+    bg:"#FEF3EA", border:"#C55A11", text:"#7a3000",
+    owner:"Allan (Media Buyer)",
+    steps:[
+      {n:1,title:"Angle Set",who:"Arnel",detail:"Campaign angle set before any creative. TOFU / MOFU / BOFU matched. Company IP — not the buyer's to define."},
+      {n:2,title:"Creative Produced",who:"Cristal / Xian",detail:"Statics + video hooks. Hook Rate target 30%, Hold Rate target 20%. First-pass review gate before queue."},
+      {n:3,title:"Chat Flow Confirmed",who:"Allan",detail:"HARD RULE: zero blind launches. Matched chat flow confirmed ready before any campaign goes live."},
+      {n:4,title:"Campaign Live",who:"Allan",detail:"Cost per Message ₱20. CTR target 1–2%. Frequency monitored — flag at 3.3+, kill creep at 2.5."},
+      {n:5,title:"LEAD Signal Fires",who:"Signal Loop",detail:"New Messenger entry → LEAD fires to Meta. Closes the learning loop for the algorithm."},
+      {n:6,title:"Auto-Kill Losers",who:"Allan",detail:"Past CPC ceiling for X days → auto-killed. Winners scaled in 20–30% increments. ROAS guardrail: 4.5–7×."},
+    ]
+  },
+  {
+    id:"s2", label:"STAGE 2 — Conversation → Close",
+    sublabel:"New Customer Conv Rate 15% · AOV ₱699 · ROAS 4.5–7× · Growth +15% MoM",
+    bg:"#EDF7ED", border:"#375623", text:"#1a3a0e",
+    owner:"Angela (Chat Sales Supervisor)",
+    steps:[
+      {n:7,title:"Qualified Reply Received",who:"Angela",detail:"Denominator: 'qualified reply' defined at DTC Sync. Rate is dirty without it. New customers only."},
+      {n:8,title:"First Reply Speed",who:"Angela",detail:"FRT floor PENDING from 90-day log. Silence kills a 40+ trust avatar. Speed is fully Angela's to own."},
+      {n:9,title:"Chat Flow Executed",who:"Angela / Agent",detail:"Triage → objection handling → close → upsell step. No pressure tactics. No false urgency."},
+      {n:10,title:"Upsell at Close",who:"Agent (AOV → Maricris)",detail:"Agent executes at ₱699 AOV. Bundle/upsell step runs here. AOV number owned by Maricris."},
+      {n:11,title:"INITIATE Signal Fires",who:"Signal Loop",detail:"Confirmed order → INITIATE fires to Meta. Teaches algorithm what a buyer looks like."},
+      {n:12,title:"Pancake Capture",who:"Angela + Ops",detail:"Phone captured. Follow-up window opened. Pancake utilization target ≥90% (current ~40%)."},
+    ]
+  },
+  {
+    id:"s3", label:"STAGE 3 — Order → Delivery + RTS",
+    sublabel:"RTS Rate ≤5% · Chat-driven RTS → Angela · Logistics RTS → RTS Team",
+    bg:"#F3EEF8", border:"#7030A0", text:"#3a1060",
+    owner:"Logistics / RTS Team",
+    steps:[
+      {n:13,title:"Order Processed & Shipped",who:"Ops/Logistics",detail:"Fulfilled and dispatched. COD model — customer pays on receipt."},
+      {n:14,title:"Delivery Attempt",who:"Logistics",detail:"COD delivery. RTS tracked separately by cause. Target: ≤5% overall RTS rate."},
+      {n:15,title:"PURCHASE Signal Fires",who:"Signal Loop",detail:"Confirmed delivery + payment → PURCHASE fires to Meta. Closes the full signal loop. KRA 1 #1 build."},
+      {n:16,title:"RTS Split by Cause",who:"RTS Team",detail:"Chat-driven RTS (over-promise at close) → traces to Angela. Logistics/process RTS → dedicated RTS team."},
+      {n:17,title:"POS Entry + Reconcile",who:"Arnel / Fast Digital",detail:"POS ↔ Pancake ↔ Ads Manager. Target ≥95% accuracy. Fast Digital builds; Arnel owns it runs."},
+    ]
+  },
+  {
+    id:"s4", label:"STAGE 4 — Delivery → Reorder",
+    sublabel:"Re-order Conv 18% · AOV ₱1,100 · 60–70 Calls/Day · Retention +15% MoM",
+    bg:"#EDF7ED", border:"#375623", text:"#1a3a0e",
+    owner:"Farah (Telesales) → Maricris",
+    steps:[
+      {n:18,title:"Handover to Telesales",who:"Scope seam",detail:"After first delivery confirmed → customer moves to Farah's base. Scope seam: no gap allowed."},
+      {n:19,title:"Mariann Intelligence",who:"Mariann → Farah",detail:"Cohort, LTV, churn data. Farah prioritizes highest-LTV customers for outreach."},
+      {n:20,title:"Follow-Up Cadence",who:"Farah / Agents",detail:"60–70 calls/day. 100% coverage — no customer goes cold. Highest-LTV called first."},
+      {n:21,title:"Reorder Converted",who:"Farah",detail:"18% conversion rate. AOV ₱1,100. Zero-CAC revenue. Counts toward KRA 1 repeat revenue."},
+      {n:22,title:"Lapsed Reactivation",who:"Mariann → Farah",detail:"Mariann flags lapsed. Farah runs reactivation play. Secondary scored KPI."},
+      {n:23,title:"Retention Rate Tracked",who:"Mariann",detail:"Reorder rate tracked in real time. Baseline known by end June. Growth target: +15% MoM."},
+    ]
+  },
+];
+
+let activeStage = null;
+function buildProcessStages() {
+  const container = document.getElementById('process-stages');
+  container.innerHTML = STAGES.map(s => `
+    <div class="stage-block">
+      <div class="stage-header ${activeStage===s.id?'open':''}"
+        style="background:${s.bg};border-color:${s.border};"
+        onclick="toggleStage('${s.id}')">
+        <div>
+          <span class="sname" style="color:${s.text};">${s.label}</span>
+          <span class="sowner" style="color:${s.text};">Owner: ${s.owner}</span>
+          <div class="ssub" style="color:${s.text};">${s.sublabel}</div>
+        </div>
+        <span class="sarrow" style="color:${s.text};">${activeStage===s.id?'▲':'▼'}</span>
+      </div>
+      ${activeStage===s.id ? `
+        <div class="stage-steps" style="border-color:${s.border};">
+          ${s.steps.map((step,i) => `
+            <div class="stage-step" style="${i===s.steps.length-1?'border-bottom:none;':''}">
+              <div class="step-num" style="background:${s.border};">${step.n}</div>
+              <div style="flex:1;">
+                <div class="step-title">${step.title}</div>
+                <div class="step-detail">${step.detail}</div>
+              </div>
+              <div class="step-who" style="color:${s.border};">${step.who}</div>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+  `).join('');
+}
+
+function toggleStage(id) {
+  activeStage = activeStage === id ? null : id;
+  buildProcessStages();
+}
+
+buildProcessStages();
+</script>
+</body>
+</html>
